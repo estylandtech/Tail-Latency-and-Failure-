@@ -1,0 +1,92 @@
+# Example campaign. Copy, edit the [paths]/[emulator] sections, and fill the profiles from derive_profiles.
+[paths]
+client_bin  = "bin/pqc_client"
+ca          = "certs/ca.pem"
+server_host = "192.168.50.2"     # address of the TLS server as seen from the client
+server_port = 4433
+out_dir     = "runs/pilot"
+
+[run]
+n_per_cell  = 5000        # measured handshakes per cell (>= 50 per round => >= 50 rounds for N=5000, block_size=100)
+block_size  = 100         # measured handshakes per block (one block = one cell in one round)
+warmup      = 10          # discarded handshakes at the start of each block
+timeout_ms  = 10000       # a handshake not completed by then is a failure (fix after a pilot)
+pace_ms     = 20          # pause between handshakes
+cooldown_s  = 3           # pause between blocks (thermal recovery)
+seed        = 20260101    # fixes the randomised block order
+
+[emulator]
+mode      = "ssh"                      # "ssh" | "local" | "none"
+ssh       = "pi-emulator"              # ssh host alias (mode = "ssh")
+ifaces    = "eth1,eth2"                # emulator interfaces facing client and server
+apply_cmd = "sudo /opt/pqc/netem_apply.sh"
+clear_cmd = "sudo /opt/pqc/netem_clear.sh"
+limit     = 1000                       # netem queue limit (packets)
+
+[loss_models.none]
+kind = "none"
+[loss_models.uniform]
+kind = "uniform"
+[loss_models.bursty]
+kind = "bursty"
+r  = 0.2        # bad->good per packet (mean burst = 1/r = 5 packets)
+lG = 0.0005     # loss in good state
+lB = 0.5        # loss in bad state
+
+# Burst-length sensitivity (manuscript Appendix A): same mean loss, other values of r
+[loss_models.bursty_r05]
+kind = "bursty"
+r  = 0.5
+lG = 0.0005
+lB = 0.5
+[loss_models.bursty_r01]
+kind = "bursty"
+r  = 0.1
+lG = 0.0005
+lB = 0.5
+
+# PLACEHOLDER VALUES: replace all three profiles with the output of profiles.py before measuring.
+# Profiles from derive_profiles (profiles.py). rtt_ms is round-trip; loss_mean is a fraction.
+[[profiles]]
+name = "reference"
+rtt_ms = 0
+loss_mean = 0.0
+rate_kbit = 0
+[[profiles]]
+name = "typical"
+rtt_ms = 60
+loss_mean = 0.005
+rate_kbit = 5000
+[[profiles]]
+name = "poor"
+rtt_ms = 120
+loss_mean = 0.02
+rate_kbit = 2000
+[[profiles]]
+name = "severe"
+rtt_ms = 250
+loss_mean = 0.06
+rate_kbit = 500
+
+# Experiments: Cartesian product of profiles x loss_models x mss x groups.
+[[experiments]]
+name = "main"
+profiles    = ["reference"]
+loss_models = ["none"]
+groups      = ["X25519", "MLKEM768", "X25519MLKEM768"]
+[[experiments]]
+name = "main"
+profiles    = ["typical", "poor", "severe"]
+loss_models = ["uniform", "bursty"]
+groups      = ["X25519", "MLKEM768", "X25519MLKEM768"]
+[[experiments]]
+name = "mechanism"
+profiles    = ["poor"]
+loss_models = ["bursty"]
+groups      = ["X25519", "MLKEM512", "MLKEM768", "X25519MLKEM768", "MLKEM1024", "SecP384r1MLKEM1024"]
+mss         = [0, 1200, 900]   # 0 = kernel default; lowers the client's MSS to change segmentation
+[[experiments]]
+name = "sensitivity"
+profiles    = ["poor"]
+loss_models = ["uniform", "bursty_r05", "bursty_r01"]
+groups      = ["X25519", "MLKEM768", "X25519MLKEM768"]

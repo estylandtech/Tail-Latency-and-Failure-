@@ -1,0 +1,5 @@
+#!/bin/bash
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root
+mount -t proc p /proc; mount -t sysfs s /sys; mount -t devtmpfs d /dev 2>/dev/null; mount -t tmpfs t /tmp; mount -t tmpfs r /run; mkdir -p /run/netns
+for m in veth tun sch_netem; do modprobe $m || echo "no $m"; done; mkdir -p /dev/net; [ -e /dev/net/tun ] || mknod /dev/net/tun c 10 200
+ip link set lo up; cd /home/claude/pqc/v3; bash /job.sh 2>&1; sync; mount -o remount,ro / 2>/dev/null; echo VMDONE; echo o > /proc/sysrq-trigger; sleep 5

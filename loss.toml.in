@@ -1,0 +1,81 @@
+# Campaign of the single-host study. {lane} and {seed} are filled in by scripts/run_lanes.sh.
+[paths]
+client_bin  = "bin/pqc_client"
+ca          = "certs/ca.pem"
+server_host = "10.9.0.2"
+server_port = 4433
+out_dir     = "runs/loss/lane{lane}"
+[run]
+n_per_cell  = 100
+block_size  = 100
+warmup      = 10
+timeout_ms  = 10000
+pace_ms     = 0
+cooldown_s  = 0
+seed        = {seed}
+[emulator]
+mode      = "local"
+ifaces    = "{lane}"
+apply_cmd = "scripts/uemu_apply.sh"
+clear_cmd = "scripts/uemu_clear.sh"
+limit     = 1000
+[loss_models.none]
+kind = "none"
+[loss_models.uniform]
+kind = "uniform"
+[loss_models.bursty]
+kind = "bursty"
+r = 0.2
+lG = 0.0005
+lB = 0.5
+[loss_models.bursty_r05]
+kind = "bursty"
+r = 0.5
+lG = 0.0005
+lB = 0.5
+[loss_models.bursty_r01]
+kind = "bursty"
+r = 0.1
+lG = 0.0005
+lB = 0.5
+[loss_models.bursty_time]
+kind = "bursty_time"
+burst_ms = 100
+lG = 0.0005
+lB = 0.5
+[[profiles]]
+name = "reference"
+rtt_ms = 0
+loss_mean = 0.0
+rate_kbit = 0
+[[profiles]]
+name = "typical"
+rtt_ms = 60
+loss_mean = 0.005
+rate_kbit = 5000
+[[profiles]]
+name = "poor"
+rtt_ms = 120
+loss_mean = 0.02
+rate_kbit = 2000
+[[profiles]]
+name = "severe"
+rtt_ms = 250
+loss_mean = 0.06
+rate_kbit = 500
+[[experiments]]
+name = "main"
+profiles = ["typical", "poor", "severe"]
+loss_models = ["uniform", "bursty"]
+groups = ["X25519", "MLKEM768", "X25519MLKEM768"]
+[[experiments]]
+name = "mechanism"
+profiles = ["poor"]
+loss_models = ["bursty"]
+groups = ["X25519", "MLKEM512", "MLKEM768", "X25519MLKEM768", "MLKEM1024", "SecP384r1MLKEM1024"]
+mss = [0, 1200, 900]
+[[experiments]]
+name = "sensitivity"
+profiles = ["poor"]
+loss_models = ["uniform", "bursty_r05", "bursty_r01", "bursty_time"]
+groups = ["X25519", "MLKEM768", "X25519MLKEM768"]
