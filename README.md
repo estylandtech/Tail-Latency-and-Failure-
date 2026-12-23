@@ -1,6 +1,14 @@
 # TLS 1.3 handshake benchmark under packet loss: code and data
 
-Supplement to "Tail Latency and Failure Rates of Hybrid ML-KEM Key Exchange in TLS 1.3 under Uniform and Bursty Packet Loss".
+Code and data for the paper "Tail Latency and Failure Rates of Hybrid ML-KEM Key Exchange in TLS 1.3 under Uniform and Bursty Packet Loss: An Emulation and Modelling Study" by Charles Yao Azameti and Patrick Kwabena Mensah, University of Energy and Natural Resources, Sunyani, Ghana.
+
+## First step
+
+The files are stored here in one folder. The scripts expect subfolders (`config/`, `data/`, `python/`, `results/`, `scripts/`, `src/`, `tests/`). Make them once, after downloading:
+
+    python3 organise.py
+
+Python 3.11 or later with numpy, pandas and matplotlib is needed for the analysis, and gcc for the model.
 
 ## Data (`data/`)
 
@@ -14,7 +22,7 @@ Supplement to "Tail Latency and Failure Rates of Hybrid ML-KEM Key Exchange in T
 
 ## Repeat the analysis
 
-    gcc -O3 -march=native -o bin/hsmodel src/hsmodel.c -lm      # make the folder bin first
+    gcc -O3 -march=native -o bin/hsmodel src/hsmodel.c -lm
     tar xzf data/runs.tar.gz
     python python/analyze.py runs/all                            # Tables 5 and 6
     python python/paper_extras.py runs/all runs/emu figures      # Figure 2, size test, median penalty
