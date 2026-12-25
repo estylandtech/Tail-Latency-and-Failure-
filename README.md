@@ -1,6 +1,6 @@
 # TLS 1.3 handshake benchmark under packet loss: code and data
 
-Code and data for the paper "Tail Latency and Failure Rates of Hybrid ML-KEM Key Exchange in TLS 1.3 under Uniform and Bursty Packet Loss: An Emulation and Modelling Study" by Charles Yao Azameti and Patrick Kwabena Mensah, University of Energy and Natural Resources, Sunyani, Ghana.
+Code and data for the paper "When Loss Bursts Outlast the Retransmission Timer: Modelling and Measuring the Tail Latency of Post-Quantum TLS 1.3 Handshakes" by Charles Yao Azameti and Patrick Kwabena Mensah, University of Energy and Natural Resources, Sunyani, Ghana.
 
 ## First step
 
@@ -17,18 +17,26 @@ Python 3.11 or later with numpy, pandas and matplotlib is needed for the analysi
   * `runs/time_typical`, `runs/time_poor`, `runs/time_severe`: second campaign, one folder per link. 346,500 rows, warm-up included.
   * `runs/emu`: emulator counters per link and condition: condition, direction, packets in, lost, queue drops, out, loss runs, mean lateness (ms), largest lateness (ms), packets over 1 ms late.
   * `runs/vm`: NetEm and the user-space emulator side by side: handshakes, UDP probes, kernel TCP counters.
+* `runs_equivalence.tar.gz`: raw data of the third campaign (308,000 rows, warm-up included) and of the low-load check. Unpack it in the same folder.
+  * `runs/equiv_poor`, `runs/equiv_severe`: test of the equivalent burst duration, one folder per link. `runs/lowload`: four links at a time.
 * `tables/`: the tables that the analysis writes.
+* `results/equivalence_plan.md`, `results/equivalence_predictions.csv`: analysis plan and predictions of the third campaign, stored before it, with their SHA-256 and time.
 * `results/model_predictions.csv`: model predictions stored before the second campaign, with their SHA-256 and time. `results/model_predictions_corrected.csv`: the same after the failure marker was corrected (`src/hsmodel.c` returned 1e9 ms for a failed flight, which later start times could exceed).
 
 ## Repeat the analysis
 
     gcc -O3 -march=native -o bin/hsmodel src/hsmodel.c -lm
     tar xzf data/runs.tar.gz
-    python python/analyze.py runs/all                            # Tables 5 and 6
-    python python/paper_extras.py runs/all runs/emu figures      # Figure 2, size test, median penalty
-    python python/time_and_model.py runs/ext                     # Table 7, model checks
+    python python/analyze.py runs/all                            # Tables 8 and 9
+    python python/paper_extras.py runs/all runs/emu figures      # Figure 4, size test, median penalty
+    python python/time_and_model.py runs/ext                     # Table 4, model checks
     python python/compare_emulators.py runs/vm runs/vm/analysis  # Table 3
-    python python/figures_ext.py runs/ext figures                # Figures 3 and 4
+    python python/figures_ext.py runs/ext figures                # Figures 2 and 5
+    tar xzf data/runs_equivalence.tar.gz
+    python python/equivalence.py runs/equiv                      # Table 5, planned analysis
+    python python/equivalence_extra.py runs/equiv                # Tables 5 and 7, analyses outside the plan
+    python python/figure_equiv.py runs/equiv figures             # Figure 3
+    python python/lowload.py                                     # low-load check
 
 ## Repeat the measurements (one Linux host, root)
 
@@ -41,6 +49,9 @@ Python 3.11 or later with numpy, pandas and matplotlib is needed for the analysi
     python python/merge_lanes.py runs/all runs/reference runs/loss
     python python/handshake_model.py calibrate results/model_predictions.csv
     sudo scripts/run_time.sh                                     # second campaign, about 45 minutes
+    python python/handshake_model.py equivalence results/equivalence_predictions.csv
+    sudo scripts/run_equiv.sh                                    # third campaign, about 55 minutes
+    sudo SEED=20270501 scripts/run_lanes.sh config/lowload.toml.in 4   # low-load check, about 35 minutes
 
 `src/uemu.c` is the user-space link emulator. `scripts/vm/` holds the files of the NetEm comparison (QEMU, Ubuntu kernel 6.8); its paths are those of our machine.
 `sudo scripts/capture_sizes.sh` makes the table of message sizes.
